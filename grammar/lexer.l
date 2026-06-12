@@ -61,7 +61,7 @@ NAME			[a-zA-Z?@]+
 "JMP"	{ return JMP; }
 "JC"	{ return JC; }
 "JNC"	{ return JNC; }
-"JZ"	{ return JNC; }
+"JZ"	{ return JZ; }
 "JNZ"	{ return JNZ; }
 "JP"	{ return JP; }
 "JM"	{ return JM; }

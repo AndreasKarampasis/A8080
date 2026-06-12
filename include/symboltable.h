@@ -11,11 +11,11 @@ typedef uint64_t(hashfunction)(const char *, size_t);
 uint64_t hash(const char *key, size_t length);
 
 typedef struct _symbol {
-	const char* name;
+	char* name;
 	uint16_t value;
 	bool is_data;
 	int line;
-	struct _symbol *next;  // hashtable entry chain
+	struct _symbol *next;
 } Symbol;
 
 typedef struct _symboltable {
