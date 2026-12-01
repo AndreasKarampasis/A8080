@@ -37,6 +37,10 @@ st_new(uint32_t capacity, hashfunction *hf)
 	table->hash = hf;
 	// note: calloc zeros out the memory
 	table->entries = calloc(sizeof(Symbol *), table->capacity);
+	if (table->entries == NULL) {
+		free(table);
+		return NULL;
+	}
 
 	return table;
 }
@@ -74,8 +78,18 @@ hash(const char *key, size_t length)
 void
 st_destroy(Symboltable *table)
 {
+	if (table == NULL) {
+		return;
+	}
+
 	for (size_t i = 0; i < table->capacity; ++i) {
-		free(table->entries[i]);
+		Symbol *entry = table->entries[i];
+		while (entry != NULL) {
+			Symbol *next = entry->next;
+			free(entry->name);
+			free(entry);
+			entry = next;
+		}
 	}
 	free(table->entries);
 	free(table);
@@ -100,7 +114,9 @@ st_insert(Symboltable *table, Symbol *entry)
 
 	Symbol *tmp = st_lookup(table, entry->name);
 	if (tmp != NULL) {
-		return entry;
+		free(entry->name);
+		free(entry);
+		return tmp;
 	}
 
 	entry->next = table->entries[index];
@@ -160,6 +176,10 @@ st_new_symbol(const char *key, uint16_t value, bool is_data)
 	new_entry->value = value;
 	new_entry->line = yylineno;
 	new_entry->name = strdup(key);
+	if (new_entry->name == NULL) {
+		free(new_entry);
+		return NULL;
+	}
 
 	return new_entry;
 }

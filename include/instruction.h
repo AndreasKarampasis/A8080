@@ -34,10 +34,17 @@ typedef struct _instruction_list {
  * @param arg The first operand of the instruction.
  * @param type The type of the instruction (REGISTER, IMMEDIATE, or DIRECT).
  *
- * @return A pointer to the newly emitted instruction.
+ * @return A pointer to the newly emitted instruction, or NULL if allocation fails.
  */
-Instruction *i_emit(InstructionList *list, const char *mnemonic, uint16_t addr, uint8_t op, Expr *arg,
-		    InstrType type);
+Instruction *i_emit(InstructionList *list, const char *mnemonic, uint16_t addr, uint8_t op,
+		    Expr *arg, InstrType type);
+
+/**
+ * @brief Frees all memory owned by the instruction list.
+ *
+ * @param list The instruction list to destroy.
+ */
+void i_destroy(InstructionList *list);
 
 /**
  * @brief Prints all emitted instructions in a formatted table.

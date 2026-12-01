@@ -1,6 +1,6 @@
 #include "instruction.h"
 
-#include <assert.h>
+#include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -10,41 +10,28 @@
 /**
  * @brief Expands the instruction list when it reaches capacity.
  *
- * This function reallocates the memory for the instruction list by increasing its capacity.
- * If the list is not empty, it copies the current content to the newly allocated memory and frees
- * the old memory. The capacity is increased by a predefined size (EXPAND_SIZE).
- *
- * @note The capacity and current size must be equal when this function is called.
+ * @return true on success, false if memory allocation fails.
  */
-static void
+static bool
 i_expand(InstructionList *list)
 {
-	assert(list->capacity == list->count);
-
-	size_t current_size = list->capacity * sizeof(Instruction);
-	size_t new_size = current_size + EXPAND_SIZE * sizeof(Instruction);
-
-	Instruction *p = (Instruction *)malloc(new_size);
-	if (p == NULL) {
-		perror("Error expanding instruction list");
-		exit(EXIT_FAILURE);
+	size_t new_capacity = list->capacity + EXPAND_SIZE;
+	Instruction *items = realloc(list->items, new_capacity * sizeof(*items));
+	if (items == NULL) {
+		return false;
 	}
 
-	if (list->items) {
-		memcpy(p, list->items, current_size);
-		free(list->items);
-	}
-
-	list->items = p;
-	list->capacity += EXPAND_SIZE;
+	list->items = items;
+	list->capacity = new_capacity;
+	return true;
 }
 
 /**
  * @brief Emits a new instruction and adds it to the list of instructions.
  *
  * This function creates a new instruction with the provided parameters and adds it
- * to the instruction list. If the list is full, it calls `i_expand()` to increase the
- * capacity before adding the new instruction.
+ * to the instruction list. If the list is full, it expands the list before adding the
+ * new instruction.
  *
  * @param list The instruction list to append to.
  * @param mnemonic The mnemonic of the instruction (e.g., MOV, ADD).
@@ -53,22 +40,42 @@ i_expand(InstructionList *list)
  * @param arg The first operand of the instruction.
  * @param type The type of the instruction (REGISTER, IMMEDIATE, or DIRECT).
  *
- * @return A pointer to the newly emitted instruction.
+ * @return A pointer to the newly emitted instruction, or NULL if allocation fails.
  */
 Instruction *
 i_emit(InstructionList *list, const char *mnemonic, uint16_t addr, uint8_t op, Expr *arg,
        InstrType type)
 {
-	if (list->count == list->capacity) {
-		i_expand(list);
+	if (list->count == list->capacity && !i_expand(list)) {
+		return NULL;
 	}
+
+	char *mnemonic_copy = strdup(mnemonic);
+	if (mnemonic_copy == NULL) {
+		return NULL;
+	}
+
 	Instruction *i = list->items + list->count++;
-	i->mnemonic = strdup(mnemonic);
+	i->mnemonic = mnemonic_copy;
 	i->address = addr;
 	i->opcode = op;
 	i->operand = arg;
 	i->type = type;
 	return i;
+}
+
+void
+i_destroy(InstructionList *list)
+{
+	for (unsigned int i = 0; i < list->count; ++i) {
+		free(list->items[i].mnemonic);
+		expr_destroy(list->items[i].operand);
+	}
+
+	free(list->items);
+	list->items = NULL;
+	list->count = 0;
+	list->capacity = 0;
 }
 
 /**

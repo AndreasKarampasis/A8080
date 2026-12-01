@@ -1,0 +1,26 @@
++----------------+---------+--------+----------+------------+
+| Mnemonic       | Address | Opcode | Operand  | Type       |
++----------------+---------+--------+----------+------------+
+| LXI            | 0x0000  |  0x21  | 0x4000   | DIRECT     |
+| MOV            | 0x0003  |  0x7E  | N/A      | REGISTER   |
+| INX            | 0x0004  |  0x23  | N/A      | REGISTER   |
+| CMP            | 0x0005  |  0xBE  | N/A      | REGISTER   |
+| JZ             | 0x0006  |  0xCA  | 0x000F   | DIRECT     |
+| JC             | 0x0009  |  0xDA  | 0x0014   | DIRECT     |
+| JMP            | 0x000C  |  0xC3  | 0x0019   | DIRECT     |
+| MVI            | 0x000F  |  0x3E  | 0x0001   | IMMEDIATE  |
+| JMP            | 0x0011  |  0xC3  | 0x001B   | DIRECT     |
+| MVI            | 0x0014  |  0x3E  | 0x0002   | IMMEDIATE  |
+| JMP            | 0x0016  |  0xC3  | 0x001B   | DIRECT     |
+| MVI            | 0x0019  |  0x3E  | 0x0003   | IMMEDIATE  |
+| HLT            | 0x001B  |  0x76  | N/A      | REGISTER   |
++----------------+---------+--------+----------+------------+
++-----------------+------------+-------+
+| Symbol Name     | Value      | Line  |
++-----------------+------------+-------+
+| EQUAL           | 0x000F     | 11    |
+| EXIT            | 0x001B     | 19    |
+| LESS            | 0x0014     | 14    |
+| GREATER         | 0x0019     | 17    |
++-----------------+------------+-------+
+:100000217E:10000023BE:100000CADA:100000C33E:100000C33E:100000C33E
