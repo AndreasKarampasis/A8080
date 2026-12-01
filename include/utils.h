@@ -3,6 +3,8 @@
 
 #include "symboltable.h"
 
+struct _parser_context;
+
 /**
  * @brief Structure to store an unresolved label and its corresponding instruction index.
  *
@@ -45,6 +47,6 @@ void unresolved_insert(const char *label, const unsigned int index, const unsign
  *
  * @param st A pointer to the symbol table containing defined labels.
  */
-void patch_unresolved_labels(Symboltable *st);
+void patch_unresolved_labels(struct _parser_context *ctx);
 
 #endif

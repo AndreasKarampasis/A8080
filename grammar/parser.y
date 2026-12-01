@@ -1,22 +1,28 @@
 %{
 #include "instruction.h"
+#include "parser_context.h"
 #include "utils.h"
 
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <stdint.h>
 
-void yyerror (const char* msg);
-extern int yylex(void);
+void yyerror (ParserContext *ctx, const char *msg);
+extern int yylex(ParserContext *ctx);
 extern int yylineno;
 // extern int yyleng;
 extern char *yytext;
 extern FILE *yyin;
 extern FILE *yyout;
-bool has_error = false;
-Symboltable *symbolTable;
-size_t LC = 0;
 %}
+
+%code requires {
+#include "parser_context.h"
+}
+
+%parse-param { ParserContext *ctx }
+%lex-param { ParserContext *ctx }
 
 %defines "include/parser.h"
 %output "src/parser.c"
@@ -79,62 +85,62 @@ data_transfer
     : MOV register[reg1] ',' register[reg2]
     { 
         uint8_t opcode =  0b01000000 | ($reg1 << 3) | ($reg2);
-        i_emit("MOV", LC, opcode, NULL, REGISTER);
-        LC = LC + REGISTER;
+        i_emit(&ctx->instructions, "MOV", ctx->lc, opcode, NULL, REGISTER);
+        ctx->lc = ctx->lc + REGISTER;
     }
     | MVI register ',' expr
     { 
         uint8_t opcode =  0b00000110 | ($register << 3);
-        i_emit("MVI", LC, opcode, $expr, IMMEDIATE);
-        LC = LC + IMMEDIATE;
+        i_emit(&ctx->instructions, "MVI", ctx->lc, opcode, $expr, IMMEDIATE);
+        ctx->lc = ctx->lc + IMMEDIATE;
     }
     | LXI reg_pair ',' expr
     { 
         uint8_t opcode =  0b00000001 | ( $reg_pair << 4);
-        i_emit("LXI", LC, opcode, $expr, DIRECT);
-        LC = LC + DIRECT;
+        i_emit(&ctx->instructions, "LXI", ctx->lc, opcode, $expr, DIRECT);
+        ctx->lc = ctx->lc + DIRECT;
     }
     | LDA expr
     { 
         uint8_t opcode =  0b00111010;
-        i_emit("LDA", LC, opcode, $expr, DIRECT);
-        LC = LC + DIRECT;
+        i_emit(&ctx->instructions, "LDA", ctx->lc, opcode, $expr, DIRECT);
+        ctx->lc = ctx->lc + DIRECT;
     }
     | STA expr
     {
         uint8_t opcode =  0b00110010;
-        i_emit("STA", LC, opcode, $expr, DIRECT);
-        LC = LC + DIRECT;
+        i_emit(&ctx->instructions, "STA", ctx->lc, opcode, $expr, DIRECT);
+        ctx->lc = ctx->lc + DIRECT;
     }
     | LDAX reg_pair
     { 
         uint8_t opcode =  0b00001010 | ( $reg_pair << 4);
-        i_emit("LDAX", LC, opcode, NULL, REGISTER);
-        LC = LC + REGISTER;
+        i_emit(&ctx->instructions, "LDAX", ctx->lc, opcode, NULL, REGISTER);
+        ctx->lc = ctx->lc + REGISTER;
     }
     | STAX reg_pair
     { 
         uint8_t opcode =  0b00000010 | ( $reg_pair << 4);
-        i_emit("STAX", LC, opcode, NULL, REGISTER);
-        LC = LC + REGISTER;
+        i_emit(&ctx->instructions, "STAX", ctx->lc, opcode, NULL, REGISTER);
+        ctx->lc = ctx->lc + REGISTER;
     }
     | LHLD expr
     { 
         uint8_t opcode =  0b00101010;
-        i_emit("LHLD", LC, opcode, $expr, DIRECT);
-        LC = LC + DIRECT;
+        i_emit(&ctx->instructions, "LHLD", ctx->lc, opcode, $expr, DIRECT);
+        ctx->lc = ctx->lc + DIRECT;
     }
     | SHLD expr
     { 
         uint8_t opcode =  0b00100010;
-        i_emit("SHLD", LC, opcode, $expr, DIRECT);
-        LC = LC + DIRECT;
+        i_emit(&ctx->instructions, "SHLD", ctx->lc, opcode, $expr, DIRECT);
+        ctx->lc = ctx->lc + DIRECT;
     }
     | XCHG
     { 
         uint8_t opcode =  0b11101011;
-        i_emit("XCHG", LC, opcode, NULL, REGISTER);
-        LC = LC + REGISTER;
+        i_emit(&ctx->instructions, "XCHG", ctx->lc, opcode, NULL, REGISTER);
+        ctx->lc = ctx->lc + REGISTER;
     }
     ;
 
@@ -142,86 +148,86 @@ arithmetic
     : ADD register
     {
         uint8_t opcode =  0b10000000 | ($register);
-        i_emit("ADD", LC, opcode, NULL, REGISTER);
-        LC = LC + REGISTER;
+        i_emit(&ctx->instructions, "ADD", ctx->lc, opcode, NULL, REGISTER);
+        ctx->lc = ctx->lc + REGISTER;
     }
     | ADI expr
     {
         uint8_t opcode =  0b11000110;
-        i_emit("ADI", LC, opcode, $expr, IMMEDIATE);
-        LC = LC + IMMEDIATE;
+        i_emit(&ctx->instructions, "ADI", ctx->lc, opcode, $expr, IMMEDIATE);
+        ctx->lc = ctx->lc + IMMEDIATE;
     }
     | ADC register
     {
         uint8_t opcode =  0b10001000 | ($register);
-        i_emit("ADC", LC, opcode, NULL, REGISTER);
-        LC = LC + REGISTER;
+        i_emit(&ctx->instructions, "ADC", ctx->lc, opcode, NULL, REGISTER);
+        ctx->lc = ctx->lc + REGISTER;
     }
     | ACI expr
     {
         uint8_t opcode =  0b11001110;
-        i_emit("ACI", LC, opcode, $expr, IMMEDIATE);
-        LC = LC + IMMEDIATE;
+        i_emit(&ctx->instructions, "ACI", ctx->lc, opcode, $expr, IMMEDIATE);
+        ctx->lc = ctx->lc + IMMEDIATE;
     }
     | SUB register
     {
         uint8_t opcode =  0b10010000 | ($register);
-        i_emit("SUB", LC, opcode, NULL, REGISTER);
-        LC = LC + REGISTER;
+        i_emit(&ctx->instructions, "SUB", ctx->lc, opcode, NULL, REGISTER);
+        ctx->lc = ctx->lc + REGISTER;
     }
     | SUI expr
     {
         uint8_t opcode =  0b11010110;
-        i_emit("SUI", LC, opcode, $expr, IMMEDIATE);
-        LC = LC + IMMEDIATE;
+        i_emit(&ctx->instructions, "SUI", ctx->lc, opcode, $expr, IMMEDIATE);
+        ctx->lc = ctx->lc + IMMEDIATE;
     }
     | SBB register
     {
         uint8_t opcode =  0b10011000 | ($register);
-        i_emit("SBB", LC, opcode, NULL, REGISTER);
-        LC = LC + REGISTER;
+        i_emit(&ctx->instructions, "SBB", ctx->lc, opcode, NULL, REGISTER);
+        ctx->lc = ctx->lc + REGISTER;
     }
     | SBI expr
     {
         uint8_t opcode =  0b11011110;
-        i_emit("SBI", LC, opcode, $expr, IMMEDIATE);
-        LC = LC + IMMEDIATE;
+        i_emit(&ctx->instructions, "SBI", ctx->lc, opcode, $expr, IMMEDIATE);
+        ctx->lc = ctx->lc + IMMEDIATE;
     }
     | INR register
     {
         uint8_t opcode =  0b00000100 | ($register << 3);
-        i_emit("INR", LC, opcode, NULL, REGISTER);
-        LC = LC + REGISTER;
+        i_emit(&ctx->instructions, "INR", ctx->lc, opcode, NULL, REGISTER);
+        ctx->lc = ctx->lc + REGISTER;
     }
     | DCR register
     {
         uint8_t opcode =  0b00000101 | ($register << 3);
-        i_emit("DCR", LC, opcode, NULL, REGISTER);
-        LC = LC + REGISTER;
+        i_emit(&ctx->instructions, "DCR", ctx->lc, opcode, NULL, REGISTER);
+        ctx->lc = ctx->lc + REGISTER;
     }
     | INX reg_pair
     {
         uint8_t opcode =  0b00000011 | ($reg_pair << 4);
-        i_emit("INX", LC, opcode, NULL, REGISTER);
-        LC = LC + REGISTER;
+        i_emit(&ctx->instructions, "INX", ctx->lc, opcode, NULL, REGISTER);
+        ctx->lc = ctx->lc + REGISTER;
     }
     | DCX reg_pair
     {
         uint8_t opcode =  0b00001011 | ($reg_pair << 4);
-        i_emit("DCX", LC, opcode, NULL, REGISTER);
-        LC = LC + REGISTER;
+        i_emit(&ctx->instructions, "DCX", ctx->lc, opcode, NULL, REGISTER);
+        ctx->lc = ctx->lc + REGISTER;
     }
     | DAD reg_pair
     {
         uint8_t opcode =  0b00001001 | ($reg_pair << 4);
-        i_emit("DAD", LC, opcode, NULL, REGISTER);
-        LC = LC + REGISTER;
+        i_emit(&ctx->instructions, "DAD", ctx->lc, opcode, NULL, REGISTER);
+        ctx->lc = ctx->lc + REGISTER;
     }
     | DAA
     {
         uint8_t opcode =  0b00100111;
-        i_emit("DAA", LC, opcode, NULL, REGISTER);
-        LC = LC + REGISTER;
+        i_emit(&ctx->instructions, "DAA", ctx->lc, opcode, NULL, REGISTER);
+        ctx->lc = ctx->lc + REGISTER;
     }
     ;
 
@@ -229,92 +235,92 @@ logical
     : ANA register
     {
         uint8_t opcode = 0b10100000 | $register;
-        i_emit("ANA", LC, opcode, NULL, REGISTER);
-        LC = LC + REGISTER;
+        i_emit(&ctx->instructions, "ANA", ctx->lc, opcode, NULL, REGISTER);
+        ctx->lc = ctx->lc + REGISTER;
     }
     | ANI expr
     {
         uint8_t opcode = 0b11100110;
-        i_emit("ANI", LC, opcode, $expr, IMMEDIATE);
-        LC = LC + IMMEDIATE;
+        i_emit(&ctx->instructions, "ANI", ctx->lc, opcode, $expr, IMMEDIATE);
+        ctx->lc = ctx->lc + IMMEDIATE;
     }
     | XRA register
     {
         uint8_t opcode = 0b10101000 | $register;
-        i_emit("XRA", LC, opcode, NULL, REGISTER);
-        LC = LC + REGISTER;
+        i_emit(&ctx->instructions, "XRA", ctx->lc, opcode, NULL, REGISTER);
+        ctx->lc = ctx->lc + REGISTER;
     }
     | XRI expr
     {
         uint8_t opcode = 0b11101110;
-        i_emit("XRI", LC, opcode, $expr, IMMEDIATE);
-        LC = LC + IMMEDIATE;
+        i_emit(&ctx->instructions, "XRI", ctx->lc, opcode, $expr, IMMEDIATE);
+        ctx->lc = ctx->lc + IMMEDIATE;
     }
     | ORA register
     {
         uint8_t opcode = 0b10110000| $register;
-        i_emit("ORA", LC, opcode, NULL, REGISTER);
-        LC = LC + REGISTER;
+        i_emit(&ctx->instructions, "ORA", ctx->lc, opcode, NULL, REGISTER);
+        ctx->lc = ctx->lc + REGISTER;
     }
     | ORI expr
     {
         uint8_t opcode = 0b11110110;
-        i_emit("ORI", LC, opcode, $expr, IMMEDIATE);
-        LC = LC + IMMEDIATE;
+        i_emit(&ctx->instructions, "ORI", ctx->lc, opcode, $expr, IMMEDIATE);
+        ctx->lc = ctx->lc + IMMEDIATE;
     }
     | CMP register
     {
         uint8_t opcode = 0b10111000| $register;
-        i_emit("CMP", LC, opcode, NULL, REGISTER);
-        LC = LC + REGISTER;
+        i_emit(&ctx->instructions, "CMP", ctx->lc, opcode, NULL, REGISTER);
+        ctx->lc = ctx->lc + REGISTER;
     }
     | CPI expr
     {
         uint8_t opcode = 0b11111110;
-        i_emit("CPI", LC, opcode, $expr, IMMEDIATE);
-        LC = LC + IMMEDIATE;
+        i_emit(&ctx->instructions, "CPI", ctx->lc, opcode, $expr, IMMEDIATE);
+        ctx->lc = ctx->lc + IMMEDIATE;
     }
     | RLC
     {
         uint8_t opcode = 0b00000111;
-        i_emit("RLC", LC, opcode, NULL, REGISTER);
-        LC = LC + REGISTER;
+        i_emit(&ctx->instructions, "RLC", ctx->lc, opcode, NULL, REGISTER);
+        ctx->lc = ctx->lc + REGISTER;
     }
     | RRC
     {
         uint8_t opcode = 0b00001111;
-        i_emit("RRC", LC, opcode, NULL, REGISTER);
-        LC = LC + REGISTER;
+        i_emit(&ctx->instructions, "RRC", ctx->lc, opcode, NULL, REGISTER);
+        ctx->lc = ctx->lc + REGISTER;
     }
     | RAL
     {
         uint8_t opcode = 0b00010111;
-        i_emit("RAL", LC, opcode, NULL, REGISTER);
-        LC = LC + REGISTER;
+        i_emit(&ctx->instructions, "RAL", ctx->lc, opcode, NULL, REGISTER);
+        ctx->lc = ctx->lc + REGISTER;
     }
     | RAR
     {
         uint8_t opcode = 0b00011111;
-        i_emit("RAR", LC, opcode, NULL, REGISTER);
-        LC = LC + REGISTER;
+        i_emit(&ctx->instructions, "RAR", ctx->lc, opcode, NULL, REGISTER);
+        ctx->lc = ctx->lc + REGISTER;
     }
     | CMA
     {
         uint8_t opcode = 0b00101111;
-        i_emit("CMA", LC, opcode, NULL, REGISTER);
-        LC = LC + REGISTER;
+        i_emit(&ctx->instructions, "CMA", ctx->lc, opcode, NULL, REGISTER);
+        ctx->lc = ctx->lc + REGISTER;
     }
     | CMC
     {
         uint8_t opcode = 0b00111111;
-        i_emit("CMC", LC, opcode, NULL, REGISTER);
-        LC = LC + REGISTER;
+        i_emit(&ctx->instructions, "CMC", ctx->lc, opcode, NULL, REGISTER);
+        ctx->lc = ctx->lc + REGISTER;
     }
     | STC
     {
         uint8_t opcode = 0b00110111;
-        i_emit("STC", LC, opcode, NULL, REGISTER);
-        LC = LC + REGISTER;
+        i_emit(&ctx->instructions, "STC", ctx->lc, opcode, NULL, REGISTER);
+        ctx->lc = ctx->lc + REGISTER;
     }
     ;
 
@@ -322,170 +328,170 @@ branch
     : JMP expr
     {
         uint8_t opcode = 0b11000011;
-        i_emit("JMP", LC, opcode, $expr, DIRECT);
-        LC = LC + DIRECT;
+        i_emit(&ctx->instructions, "JMP", ctx->lc, opcode, $expr, DIRECT);
+        ctx->lc = ctx->lc + DIRECT;
     }
     | JC expr
     {
         uint8_t opcode = 0b11011010;
-        i_emit("JC", LC, opcode, $expr, DIRECT);
-        LC = LC + DIRECT;
+        i_emit(&ctx->instructions, "JC", ctx->lc, opcode, $expr, DIRECT);
+        ctx->lc = ctx->lc + DIRECT;
     }
     | JNC expr
     {
         uint8_t opcode = 0b11010010;
-        i_emit("JNC", LC, opcode, $expr, DIRECT);
-        LC = LC + DIRECT;
+        i_emit(&ctx->instructions, "JNC", ctx->lc, opcode, $expr, DIRECT);
+        ctx->lc = ctx->lc + DIRECT;
     }
     | JZ expr
     {
         uint8_t opcode = 0b11001010;
-        i_emit("JZ", LC, opcode, $expr, DIRECT);
-        LC = LC + DIRECT;
+        i_emit(&ctx->instructions, "JZ", ctx->lc, opcode, $expr, DIRECT);
+        ctx->lc = ctx->lc + DIRECT;
     }
     | JNZ expr
     {
         uint8_t opcode = 0b11000010;
-        i_emit("JNZ", LC, opcode, $expr, DIRECT);
-        LC = LC + DIRECT;
+        i_emit(&ctx->instructions, "JNZ", ctx->lc, opcode, $expr, DIRECT);
+        ctx->lc = ctx->lc + DIRECT;
     }
     | JP expr
     {
         uint8_t opcode = 0b11110010;
-        i_emit("JP", LC, opcode, $expr, DIRECT);
-        LC = LC + DIRECT;
+        i_emit(&ctx->instructions, "JP", ctx->lc, opcode, $expr, DIRECT);
+        ctx->lc = ctx->lc + DIRECT;
     }
     | JM expr
     {
         uint8_t opcode = 0b11111010;
-        i_emit("JM", LC, opcode, $expr, DIRECT);
-        LC = LC + DIRECT;
+        i_emit(&ctx->instructions, "JM", ctx->lc, opcode, $expr, DIRECT);
+        ctx->lc = ctx->lc + DIRECT;
     }
     | JPE expr
     {
         uint8_t opcode = 0b11101010;
-        i_emit("JPE", LC, opcode, $expr, DIRECT);
-        LC = LC + DIRECT;
+        i_emit(&ctx->instructions, "JPE", ctx->lc, opcode, $expr, DIRECT);
+        ctx->lc = ctx->lc + DIRECT;
     }
     | JPO expr
     {
         uint8_t opcode = 0b11100010;
-        i_emit("JPO", LC, opcode, $expr, DIRECT);
-        LC = LC + DIRECT;
+        i_emit(&ctx->instructions, "JPO", ctx->lc, opcode, $expr, DIRECT);
+        ctx->lc = ctx->lc + DIRECT;
     }
     | CALL expr
     {
         uint8_t opcode = 0b11001101;
-        i_emit("CALL", LC, opcode, $expr, DIRECT);
-        LC = LC + DIRECT;
+        i_emit(&ctx->instructions, "CALL", ctx->lc, opcode, $expr, DIRECT);
+        ctx->lc = ctx->lc + DIRECT;
     }
     | CC expr
     {
         uint8_t opcode = 0b11011100;
-        i_emit("CC", LC, opcode, $expr, DIRECT);
-        LC = LC + DIRECT;
+        i_emit(&ctx->instructions, "CC", ctx->lc, opcode, $expr, DIRECT);
+        ctx->lc = ctx->lc + DIRECT;
     }
     | CNC expr
     {
         uint8_t opcode = 0b11010100;
-        i_emit("CNC", LC, opcode, $expr, DIRECT);
-        LC = LC + DIRECT;
+        i_emit(&ctx->instructions, "CNC", ctx->lc, opcode, $expr, DIRECT);
+        ctx->lc = ctx->lc + DIRECT;
     }
     | CZ expr
     {
         uint8_t opcode = 0b11001100;
-        i_emit("CZ", LC, opcode, $expr, DIRECT);
-        LC = LC + DIRECT;
+        i_emit(&ctx->instructions, "CZ", ctx->lc, opcode, $expr, DIRECT);
+        ctx->lc = ctx->lc + DIRECT;
     }
     | CNZ expr
     {
         uint8_t opcode = 0b11000100;
-        i_emit("CNZ", LC, opcode, $expr, DIRECT);
-        LC = LC + DIRECT;
+        i_emit(&ctx->instructions, "CNZ", ctx->lc, opcode, $expr, DIRECT);
+        ctx->lc = ctx->lc + DIRECT;
     }
     | CP expr
     {
         uint8_t opcode = 0b11110100;
-        i_emit("CP", LC, opcode, $expr, DIRECT);
-        LC = LC + DIRECT;
+        i_emit(&ctx->instructions, "CP", ctx->lc, opcode, $expr, DIRECT);
+        ctx->lc = ctx->lc + DIRECT;
     }
     | CM expr
     {
         uint8_t opcode = 0b11111100;
-        i_emit("CM", LC, opcode, $expr, DIRECT);
-        LC = LC + DIRECT;
+        i_emit(&ctx->instructions, "CM", ctx->lc, opcode, $expr, DIRECT);
+        ctx->lc = ctx->lc + DIRECT;
     }
     | CPE expr
     {
         uint8_t opcode = 0b11101100;
-        i_emit("CPE", LC, opcode, $expr, DIRECT);
-        LC = LC + DIRECT;
+        i_emit(&ctx->instructions, "CPE", ctx->lc, opcode, $expr, DIRECT);
+        ctx->lc = ctx->lc + DIRECT;
     }
     | CPO expr
     {
         uint8_t opcode = 0b11100100;
-        i_emit("CPO", LC, opcode, $expr, DIRECT);
-        LC = LC + DIRECT;
+        i_emit(&ctx->instructions, "CPO", ctx->lc, opcode, $expr, DIRECT);
+        ctx->lc = ctx->lc + DIRECT;
     }
     | RET
     {
         uint8_t opcode = 0b11001001;
-        i_emit("RET", LC, opcode, NULL, DIRECT);
-        LC = LC + REGISTER;
+        i_emit(&ctx->instructions, "RET", ctx->lc, opcode, NULL, DIRECT);
+        ctx->lc = ctx->lc + REGISTER;
     }
     | RC
     {
         uint8_t opcode = 0b11011000;
-        i_emit("RC", LC, opcode, NULL, DIRECT);
-        LC = LC + REGISTER;
+        i_emit(&ctx->instructions, "RC", ctx->lc, opcode, NULL, DIRECT);
+        ctx->lc = ctx->lc + REGISTER;
     }
     | RNC
     {
         uint8_t opcode = 0b11010000;
-        i_emit("RNC", LC, opcode, NULL, DIRECT);
-        LC = LC + REGISTER;
+        i_emit(&ctx->instructions, "RNC", ctx->lc, opcode, NULL, DIRECT);
+        ctx->lc = ctx->lc + REGISTER;
     }
     | RZ
     {
         uint8_t opcode = 0b11001000;
-        i_emit("RZ", LC, opcode, NULL, DIRECT);
-        LC = LC + REGISTER;
+        i_emit(&ctx->instructions, "RZ", ctx->lc, opcode, NULL, DIRECT);
+        ctx->lc = ctx->lc + REGISTER;
     }
     | RNZ
     {
         uint8_t opcode = 0b11000000;
-        i_emit("RNZ", LC, opcode, NULL, DIRECT);
-        LC = LC + REGISTER;
+        i_emit(&ctx->instructions, "RNZ", ctx->lc, opcode, NULL, DIRECT);
+        ctx->lc = ctx->lc + REGISTER;
     }
     | RP
     {
         uint8_t opcode = 0b11110000;
-        i_emit("RP", LC, opcode, NULL, DIRECT);
-        LC = LC + REGISTER;
+        i_emit(&ctx->instructions, "RP", ctx->lc, opcode, NULL, DIRECT);
+        ctx->lc = ctx->lc + REGISTER;
     }
     | RM
     {
         uint8_t opcode = 0b11111000;
-        i_emit("RM", LC, opcode, NULL, DIRECT);
-        LC = LC + REGISTER;
+        i_emit(&ctx->instructions, "RM", ctx->lc, opcode, NULL, DIRECT);
+        ctx->lc = ctx->lc + REGISTER;
     }
     | RPE
     {
         uint8_t opcode = 0b11101000;
-        i_emit("RPE", LC, opcode, NULL, DIRECT);
-        LC = LC + REGISTER;
+        i_emit(&ctx->instructions, "RPE", ctx->lc, opcode, NULL, DIRECT);
+        ctx->lc = ctx->lc + REGISTER;
     }
     | RPO
     {
         uint8_t opcode = 0b11100000;
-        i_emit("RPO", LC, opcode, NULL, DIRECT);
-        LC = LC + REGISTER;
+        i_emit(&ctx->instructions, "RPO", ctx->lc, opcode, NULL, DIRECT);
+        ctx->lc = ctx->lc + REGISTER;
     }
     | PCHL
     {
         uint8_t opcode = 0b11101001;
-        i_emit("PCHL", LC, opcode, NULL, REGISTER);
-        LC = LC + REGISTER;
+        i_emit(&ctx->instructions, "PCHL", ctx->lc, opcode, NULL, REGISTER);
+        ctx->lc = ctx->lc + REGISTER;
     }
     ;
 
@@ -493,38 +499,38 @@ stack_io
     : PUSH reg_pair
     {
         uint8_t opcode = 0b11000101 | ($reg_pair << 4);
-        i_emit("PUSH", LC, opcode, NULL, REGISTER);
-        LC = LC + REGISTER;
+        i_emit(&ctx->instructions, "PUSH", ctx->lc, opcode, NULL, REGISTER);
+        ctx->lc = ctx->lc + REGISTER;
     }
     | POP reg_pair
     {
         uint8_t opcode = 0b11000001 | ($reg_pair << 4);
-        i_emit("POP", LC, opcode, NULL, REGISTER);
-        LC = LC + REGISTER;
+        i_emit(&ctx->instructions, "POP", ctx->lc, opcode, NULL, REGISTER);
+        ctx->lc = ctx->lc + REGISTER;
     }
     | XTHL
     {
         uint8_t opcode = 0b11100011;
-        i_emit("XTHL", LC, opcode, NULL, REGISTER);
-        LC = LC + REGISTER;
+        i_emit(&ctx->instructions, "XTHL", ctx->lc, opcode, NULL, REGISTER);
+        ctx->lc = ctx->lc + REGISTER;
     }
     | SPHL
     {
         uint8_t opcode = 0b11111001;
-        i_emit("SPHL", LC, opcode, NULL, REGISTER);
-        LC = LC + REGISTER;
+        i_emit(&ctx->instructions, "SPHL", ctx->lc, opcode, NULL, REGISTER);
+        ctx->lc = ctx->lc + REGISTER;
     }
     | IN expr
     {
         uint8_t opcode = 0b11011011;
-        i_emit("IN", LC, opcode, $expr, IMMEDIATE);
-        LC = LC + IMMEDIATE;
+        i_emit(&ctx->instructions, "IN", ctx->lc, opcode, $expr, IMMEDIATE);
+        ctx->lc = ctx->lc + IMMEDIATE;
     }
     | OUT expr
     {
         uint8_t opcode = 0b11010011;
-        i_emit("OUT", LC, opcode, $expr, IMMEDIATE);
-        LC = LC + IMMEDIATE;
+        i_emit(&ctx->instructions, "OUT", ctx->lc, opcode, $expr, IMMEDIATE);
+        ctx->lc = ctx->lc + IMMEDIATE;
     }
     ;
 
@@ -532,38 +538,38 @@ control
     : EI
     {
         uint8_t opcode =  0b11111011;
-        i_emit("EI", LC, opcode, NULL, REGISTER);
-        LC = LC + REGISTER;
+        i_emit(&ctx->instructions, "EI", ctx->lc, opcode, NULL, REGISTER);
+        ctx->lc = ctx->lc + REGISTER;
     }
     | DI
     {
         uint8_t opcode =  0b11110011;
-        i_emit("DI", LC, opcode, NULL, REGISTER);
-        LC = LC + REGISTER;
+        i_emit(&ctx->instructions, "DI", ctx->lc, opcode, NULL, REGISTER);
+        ctx->lc = ctx->lc + REGISTER;
     }
     | NOP
     { 
         uint8_t opcode =  0;
-        i_emit("NOP", LC, opcode, NULL, REGISTER);
-        LC = LC + REGISTER;
+        i_emit(&ctx->instructions, "NOP", ctx->lc, opcode, NULL, REGISTER);
+        ctx->lc = ctx->lc + REGISTER;
     }
     | HLT
     {
         uint8_t opcode =  0b01110110;
-        i_emit("HLT", LC, opcode, NULL, REGISTER);
-        LC = LC + REGISTER;
+        i_emit(&ctx->instructions, "HLT", ctx->lc, opcode, NULL, REGISTER);
+        ctx->lc = ctx->lc + REGISTER;
     }
     | RST expr
     {
         // Note: "exp" must evaluate to a number in the range 0bOOO to 0b111
         uint8_t opcode = 0b11000111 | ($expr->number_const << 3);
-        i_emit("RST", LC, opcode, NULL, REGISTER);
-        LC = LC + REGISTER;
+        i_emit(&ctx->instructions, "RST", ctx->lc, opcode, NULL, REGISTER);
+        ctx->lc = ctx->lc + REGISTER;
     }
     ;
 
 directives
-    : ORG expr { LC = $expr->number_const; }
+    : ORG expr { ctx->lc = $expr->number_const; }
     | END
     | NAME EQU expr
     | DB expr
@@ -574,7 +580,7 @@ directives
     | SET 
 
 label
-    : NAME ':' { st_insert(symbolTable, st_new_symbol($NAME, LC, false)); }
+    : NAME ':' { st_insert(ctx->symbols, st_new_symbol($NAME, ctx->lc, false)); }
     ;
 
 
@@ -655,9 +661,9 @@ term
 primary
     : NAME
     { 
-        Symbol *label = st_lookup(symbolTable, $NAME);
+        Symbol *label = st_lookup(ctx->symbols, $NAME);
         if (!label) {
-            unresolved_insert($NAME, current_instrs, yylineno);
+            unresolved_insert($NAME, ctx->instructions.count, yylineno);
             $primary =  NULL;
         }
         else {
@@ -696,8 +702,8 @@ register
 %%
 
 // This function has not been tested!
-void yyerror(const char *msg) {
-    has_error = true;
+void yyerror(ParserContext *ctx, const char *msg) {
+    ctx->error_count++;
     fprintf(stderr, "Error: %s at line %d", msg, yylineno);
     if (yytext && yytext[0] != '\0') {
         fprintf(stderr, ", near '%s'", yytext);
@@ -729,14 +735,15 @@ int main (int argc, char **argv) {
 		yyin = stdin;
 	}
     
-    symbolTable = st_new(32, hash);
+    ParserContext ctx = {0};
+    ctx.symbols = st_new(32, hash);
 
-    yyparse();
-    patch_unresolved_labels(symbolTable);
-    if (!has_error) {
-        i_printInstructions();
-        st_print(symbolTable);
+    int parse_status = yyparse(&ctx);
+    patch_unresolved_labels(&ctx);
+    if (ctx.error_count == 0) {
+        i_printInstructions(&ctx.instructions);
+        st_print(ctx.symbols);
     }
-    i_generate_intel_hex();
-    return 0;
+    i_generate_intel_hex(&ctx.instructions);
+    return (ctx.error_count > 0 || parse_status != 0) ? EXIT_FAILURE : EXIT_SUCCESS;
 }

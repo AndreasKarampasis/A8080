@@ -6,8 +6,7 @@
 #include <string.h>
 
 #include "instruction.h"
-
-extern Instruction *instrs;
+#include "parser_context.h"
 
 #define EXPAND_SIZE 1024
 #define CURRENT_SIZE (capacity * sizeof(unresolved_label))
@@ -73,26 +72,27 @@ unresolved_insert(const char *label, const unsigned int index, const unsigned in
  * This function iterates through all unresolved labels stored in the unresolved labels table,
  * checks if each label is defined in the symbol table, and patches the corresponding instructions
  * with the correct label values. If an unresolved label is not found in the symbol table, an error
- * message is displayed, and the program terminates.
+ * message is displayed and the parser context's error count is incremented.
  *
- * @param st A pointer to the symbol table containing defined labels.
+ * @param ctx The parser context containing the symbol table and instruction list.
  */
 void
-patch_unresolved_labels(Symboltable *st)
+patch_unresolved_labels(ParserContext *ctx)
 {
 
 	for (size_t i = 0; i < current; ++i) {
-		Symbol *s = st_lookup(st, unresolved_labels_table[i].key);
+		Symbol *s = st_lookup(ctx->symbols, unresolved_labels_table[i].key);
 		if (!s) {
 			printf("\x1B[31mError:\x1B[0m Undefined label '%s'.\n",
 			       unresolved_labels_table[i].key);
 			printf("  | \x1B[36mNote:\x1B[0m Label '%s' used at line %d\n",
 			       unresolved_labels_table[i].key,
 			       unresolved_labels_table[i].label_line);
-			exit(EXIT_FAILURE);
+			ctx->error_count++;
+			continue;
 		}
 		unsigned int index = unresolved_labels_table[i].value;
-		instrs[index].operand = new_number_const_expr(s->value);
+		ctx->instructions.items[index].operand = new_number_const_expr(s->value);
 
 		free(unresolved_labels_table[i].key);
 	}

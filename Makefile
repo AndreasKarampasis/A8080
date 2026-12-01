@@ -22,6 +22,8 @@ PARSER_OBJ = $(OBJ_DIR)/parser.o
 SCANNER_OBJ = $(OBJ_DIR)/lexer.o
 SOURCES := $(shell find $(SRC_DIR) -type f -name *.c) 
 OBJECTS = $(patsubst $(SRC_DIR)/%,$(OBJ_DIR)/%,$(SOURCES:.c=.o))
+GENERATED = $(PARSER_SRC) $(SCANNER_SRC) \
+	    $(INCLUDE_DIR)/parser.h $(INCLUDE_DIR)/lexer.h
 TARGET = a8080
 
 # Targets
@@ -32,13 +34,16 @@ all: $(TARGET)
 $(TARGET): $(OBJECTS) $(PARSER_OBJ) $(SCANNER_OBJ)
 	$(CC) $(CFLAGS) $(LDFLAGS) -g -o $@ $^ -g
 
-$(OBJ_DIR)/%.o: $(SRC_DIR)/%.c
+$(OBJ_DIR):
+	mkdir -p $@
+
+$(OBJ_DIR)/%.o: $(SRC_DIR)/%.c | $(OBJ_DIR)
 	$(CC) $(CFLAGS) -I$(INCLUDE_DIR) -g -c -o $@ $< 
 
-$(PARSER_OBJ): $(PARSER_SRC)
+$(PARSER_OBJ): $(PARSER_SRC) | $(OBJ_DIR)
 	$(CC) $(CFLAGS) -I$(INCLUDE_DIR) -c -o $@ $<
 
-$(SCANNER_OBJ): $(SCANNER_SRC)
+$(SCANNER_OBJ): $(SCANNER_SRC) | $(OBJ_DIR)
 	$(CC) $(CFLAGS) -I$(INCLUDE_DIR) -c -o $@ $<
 
 $(PARSER_SRC): $(GRAMMAR_DIR)/parser.y
@@ -48,7 +53,7 @@ $(SCANNER_SRC): $(GRAMMAR_DIR)/lexer.l
 	$(FLEX) -o $@ $<
 
 clean:
-	rm -rf $(OBJ_DIR)/*.o $(PARSER_SRC) $(SCANNER_SRC) include/parser.h include/scanner.h $(TARGET)
+	rm -rf $(OBJ_DIR) $(GENERATED) $(TARGET)
 
 # Tests
 TEST_FILES = $(wildcard $(TESTS_DIR)/*.al)

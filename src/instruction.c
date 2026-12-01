@@ -6,49 +6,47 @@
 #include <string.h>
 
 #define EXPAND_SIZE 1024
-#define CURRENT_SIZE (instrs_capacity * sizeof(Instruction))
-#define NEW_SIZE (EXPAND_SIZE * sizeof(Instruction) + CURRENT_SIZE)
-
-Instruction *instrs = NULL;
-unsigned int instrs_capacity = 0;
-unsigned int current_instrs = 0;
 
 /**
- * @brief Expands the instruction array when it reaches its capacity.
+ * @brief Expands the instruction list when it reaches capacity.
  *
- * This function reallocates memory for the instruction array when it reaches
- * full capacity, increasing the size by a defined `EXPAND_SIZE`. The existing
- * instructions are copied over to the newly allocated memory.
+ * This function reallocates the memory for the instruction list by increasing its capacity.
+ * If the list is not empty, it copies the current content to the newly allocated memory and frees
+ * the old memory. The capacity is increased by a predefined size (EXPAND_SIZE).
  *
- * @note The function asserts that the array is full before expanding.
+ * @note The capacity and current size must be equal when this function is called.
  */
-void
-i_expand(void)
+static void
+i_expand(InstructionList *list)
 {
-	assert(instrs_capacity == current_instrs);
+	assert(list->capacity == list->count);
 
-	Instruction *p = (Instruction *)malloc(NEW_SIZE);
+	size_t current_size = list->capacity * sizeof(Instruction);
+	size_t new_size = current_size + EXPAND_SIZE * sizeof(Instruction);
+
+	Instruction *p = (Instruction *)malloc(new_size);
 	if (p == NULL) {
-		perror("Error expanding unresolved labels table");
+		perror("Error expanding instruction list");
 		exit(EXIT_FAILURE);
 	}
 
-	if (instrs) {
-		memcpy(p, instrs, CURRENT_SIZE);
-		free(instrs);
+	if (list->items) {
+		memcpy(p, list->items, current_size);
+		free(list->items);
 	}
 
-	instrs = p;
-	instrs_capacity += EXPAND_SIZE;
+	list->items = p;
+	list->capacity += EXPAND_SIZE;
 }
 
 /**
  * @brief Emits a new instruction and adds it to the list of instructions.
  *
- * This function creates a new instruction with the provided parameters and adds
- * it to the instruction array. If the instruction array is full, it calls
- * `i_expand()` to increase the capacity before adding the new instruction.
+ * This function creates a new instruction with the provided parameters and adds it
+ * to the instruction list. If the list is full, it calls `i_expand()` to increase the
+ * capacity before adding the new instruction.
  *
+ * @param list The instruction list to append to.
  * @param mnemonic The mnemonic of the instruction (e.g., MOV, ADD).
  * @param addr The address of the instruction.
  * @param op The opcode of the instruction.
@@ -58,12 +56,13 @@ i_expand(void)
  * @return A pointer to the newly emitted instruction.
  */
 Instruction *
-i_emit(const char *mnemonic, uint16_t addr, uint8_t op, Expr *arg, InstrType type)
+i_emit(InstructionList *list, const char *mnemonic, uint16_t addr, uint8_t op, Expr *arg,
+       InstrType type)
 {
-	if (current_instrs == instrs_capacity) {
-		i_expand();
+	if (list->count == list->capacity) {
+		i_expand(list);
 	}
-	Instruction *i = instrs + current_instrs++;
+	Instruction *i = list->items + list->count++;
 	i->mnemonic = strdup(mnemonic);
 	i->address = addr;
 	i->opcode = op;
@@ -75,13 +74,13 @@ i_emit(const char *mnemonic, uint16_t addr, uint8_t op, Expr *arg, InstrType typ
 /**
  * @brief Prints all emitted instructions in a formatted table.
  *
- * This function iterates through the list of instructions (`instrs`)
- * and prints each instruction's mnemonic, address, opcode, operands, and type.
+ * This function iterates through the instruction list and prints each instruction's
+ * mnemonic, address, opcode, operands, and type.
  */
 void
-i_printInstructions()
+i_printInstructions(const InstructionList *list)
 {
-	if (current_instrs == 0) {
+	if (list->count == 0) {
 		printf("No instructions to print.\n");
 		return;
 	}
@@ -90,8 +89,8 @@ i_printInstructions()
 	printf("| Mnemonic       | Address | Opcode | Operand  | Type       |\n");
 	printf("+----------------+---------+--------+----------+------------+\n");
 
-	for (unsigned int i = 0; i < current_instrs; ++i) {
-		Instruction *instr = &instrs[i];
+	for (unsigned int i = 0; i < list->count; ++i) {
+		Instruction *instr = &list->items[i];
 
 		// Determine the operand value based on its type
 		char operand_str[16]; // Buffer to hold operand as a string
@@ -120,13 +119,13 @@ i_printInstructions()
 }
 
 void
-i_generate_intel_hex()
+i_generate_intel_hex(const InstructionList *list)
 {
 #define MAX_DATA_BUFFER_LENGTH 2
 	uint8_t data_buffer[MAX_DATA_BUFFER_LENGTH] = {0};
 	size_t index = 0;
-	for (size_t i = 0; i < current_instrs; ++i) {
-		Instruction *instr = &instrs[i];
+	for (size_t i = 0; i < list->count; ++i) {
+		Instruction *instr = &list->items[i];
 		data_buffer[index] = instr->opcode;
 		index++;
 		uint16_t address = 0;

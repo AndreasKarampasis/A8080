@@ -5,6 +5,8 @@
 %{
 #include <stdlib.h>
 #include "parser.h"
+#include "parser_context.h"
+#define YY_DECL int yylex(ParserContext *ctx)
 int error_line;
 #define MAX_STR_CONST 1025
 char string_buf[MAX_STR_CONST];
@@ -154,6 +156,7 @@ NAME			[a-zA-Z?@]+
 <STRING>\n              {
                                 /* error - unterminated string constant */
                                 fprintf(yyout, "[line %d] Error: missing terminating \" character.\n", error_line);
+                                ctx->error_count++;
                                 yyterminate();
                         }
 
@@ -163,6 +166,7 @@ NAME			[a-zA-Z?@]+
                                 (void) sscanf(yytext + 1, "%o", &result);
                                 if (result > 0xff) {
                                         /* error, constant is out-of-bounds */
+                                        ctx->error_count++;
                                         yyterminate();
                                 }
                                 *string_buf_ptr++ = result;
@@ -171,6 +175,7 @@ NAME			[a-zA-Z?@]+
                                 /* generate error - bad escape sequence */
                                 fprintf(yyout, "[line %d] Error: unkown escape sequence '%s'\n", yylineno, yytext);
                                 // yyerror("");
+                                ctx->error_count++;
                                 yyterminate();
 
                         } 
@@ -188,6 +193,7 @@ NAME			[a-zA-Z?@]+
 <STRING>\\.             { 
                                 fprintf(yyout, "[line %d] Error: unkown escape sequence '%s'\n", error_line, yytext); 
                                 // yyerror("");
+                                ctx->error_count++;
                                 yyterminate();
                         }
 <STRING>[^\\\n\"]+      {
@@ -198,7 +204,7 @@ NAME			[a-zA-Z?@]+
 [\n]		{ return TOK_EOL; }
 
 [ \t]+		{ /* eat up whitespace */ }
-.		{ fprintf(stderr, "Unrecognised character %s at line %d\n", yytext, yylineno); }
+.		{ fprintf(stderr, "Unrecognised character %s at line %d\n", yytext, yylineno); ctx->error_count++; }
 
 
 %%
