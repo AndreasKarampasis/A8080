@@ -294,7 +294,7 @@ logical
     }
     | RAR
     {
-        uint8_t opcode = 0b00001111;
+        uint8_t opcode = 0b00011111;
         i_emit("RAR", LC, opcode, NULL, REGISTER);
         LC = LC + REGISTER;
     }

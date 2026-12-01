@@ -9,7 +9,7 @@
 #define CURRENT_SIZE (instrs_capacity * sizeof(Instruction))
 #define NEW_SIZE (EXPAND_SIZE * sizeof(Instruction) + CURRENT_SIZE)
 
-Instruction* instrs = NULL;
+Instruction *instrs = NULL;
 unsigned int instrs_capacity = 0;
 unsigned int current_instrs = 0;
 
@@ -22,22 +22,24 @@ unsigned int current_instrs = 0;
  *
  * @note The function asserts that the array is full before expanding.
  */
-void i_expand(void) {
-  assert(instrs_capacity == current_instrs);
+void
+i_expand(void)
+{
+	assert(instrs_capacity == current_instrs);
 
-  Instruction* p = (Instruction*)malloc(NEW_SIZE);
-  if (p == NULL) {
-    perror("Error expanding unresolved labels table");
-    exit(EXIT_FAILURE);
-  }
+	Instruction *p = (Instruction *)malloc(NEW_SIZE);
+	if (p == NULL) {
+		perror("Error expanding unresolved labels table");
+		exit(EXIT_FAILURE);
+	}
 
-  if (instrs) {
-    memcpy(p, instrs, CURRENT_SIZE);
-    free(instrs);
-  }
+	if (instrs) {
+		memcpy(p, instrs, CURRENT_SIZE);
+		free(instrs);
+	}
 
-  instrs = p;
-  instrs_capacity += EXPAND_SIZE;
+	instrs = p;
+	instrs_capacity += EXPAND_SIZE;
 }
 
 /**
@@ -55,18 +57,19 @@ void i_expand(void) {
  *
  * @return A pointer to the newly emitted instruction.
  */
-Instruction* i_emit(const char* mnemonic, uint16_t addr, uint8_t op, Expr* arg,
-                    InstrType type) {
-  if (current_instrs == instrs_capacity) {
-    i_expand();
-  }
-  Instruction* i = instrs + current_instrs++;
-  i->mnemonic = strdup(mnemonic);
-  i->address = addr;
-  i->opcode = op;
-  i->operand = arg;
-  i->type = type;
-  return i;
+Instruction *
+i_emit(const char *mnemonic, uint16_t addr, uint8_t op, Expr *arg, InstrType type)
+{
+	if (current_instrs == instrs_capacity) {
+		i_expand();
+	}
+	Instruction *i = instrs + current_instrs++;
+	i->mnemonic = strdup(mnemonic);
+	i->address = addr;
+	i->opcode = op;
+	i->operand = arg;
+	i->type = type;
+	return i;
 }
 
 /**
@@ -75,64 +78,66 @@ Instruction* i_emit(const char* mnemonic, uint16_t addr, uint8_t op, Expr* arg,
  * This function iterates through the list of instructions (`instrs`)
  * and prints each instruction's mnemonic, address, opcode, operands, and type.
  */
-void i_printInstructions() {
-  if (current_instrs == 0) {
-    printf("No instructions to print.\n");
-    return;
-  }
+void
+i_printInstructions()
+{
+	if (current_instrs == 0) {
+		printf("No instructions to print.\n");
+		return;
+	}
 
-  // Header
-  printf("+----------------+---------+--------+----------+------------+\n");
-  printf("| Mnemonic       | Address | Opcode | Operand  | Type       |\n");
-  printf("+----------------+---------+--------+----------+------------+\n");
+	printf("+----------------+---------+--------+----------+------------+\n");
+	printf("| Mnemonic       | Address | Opcode | Operand  | Type       |\n");
+	printf("+----------------+---------+--------+----------+------------+\n");
 
-  // Loop through instructions and print each one
-  for (unsigned int i = 0; i < current_instrs; ++i) {
-    Instruction* instr = &instrs[i];
+	for (unsigned int i = 0; i < current_instrs; ++i) {
+		Instruction *instr = &instrs[i];
 
-    // Determine the operand value based on its type
-    char operand_str[16];  // Buffer to hold operand as a string
-    if (instr->operand) {
-      if (instr->operand->type == NUM_CONST) {
-        snprintf(operand_str, sizeof(operand_str), "0x%04X",
-                 instr->operand->number_const);
-      } else if (instr->operand->type == STRING_CONST &&
-                 instr->operand->str_const) {
-        snprintf(operand_str, sizeof(operand_str), "\"%s\"",
-                 instr->operand->str_const);
-      }
-    } else {
-      snprintf(operand_str, sizeof(operand_str), "N/A");
-    }
+		// Determine the operand value based on its type
+		char operand_str[16]; // Buffer to hold operand as a string
+		if (instr->operand) {
+			if (instr->operand->type == NUM_CONST) {
+				snprintf(operand_str, sizeof(operand_str), "0x%04X",
+					 instr->operand->number_const);
+			} else if (instr->operand->type == STRING_CONST &&
+				   instr->operand->str_const) {
+				snprintf(operand_str, sizeof(operand_str), "\"%s\"",
+					 instr->operand->str_const);
+			}
+		} else {
+			snprintf(operand_str, sizeof(operand_str), "N/A");
+		}
 
-    // Print each instruction in formatted form
-    printf("| %-14s | 0x%04X  |  0x%02X  | %-8s | %-10s |\n", instr->mnemonic,
-           instr->address, instr->opcode, operand_str,
-           (instr->type == REGISTER)    ? "REGISTER"
-           : (instr->type == IMMEDIATE) ? "IMMEDIATE"
-                                        : "DIRECT");
-  }
+		// Print each instruction in formatted form
+		printf("| %-14s | 0x%04X  |  0x%02X  | %-8s | %-10s |\n", instr->mnemonic,
+		       instr->address, instr->opcode, operand_str,
+		       (instr->type == REGISTER)    ? "REGISTER"
+		       : (instr->type == IMMEDIATE) ? "IMMEDIATE"
+						    : "DIRECT");
+	}
 
-  printf("+----------------+---------+--------+----------+------------+\n");
+	printf("+----------------+---------+--------+----------+------------+\n");
 }
 
-void i_generate_intel_hex() {
+void
+i_generate_intel_hex()
+{
 #define MAX_DATA_BUFFER_LENGTH 2
-  uint8_t data_buffer[MAX_DATA_BUFFER_LENGTH] = {0};
-  size_t index = 0;
-  for (size_t i = 0; i < current_instrs; ++i) {
-    Instruction* instr = &instrs[i];
-    data_buffer[index] = instr->opcode;
-    index++;
-    uint16_t address = 0;
-    if (index >= MAX_DATA_BUFFER_LENGTH) {
-      printf(":10%04X", address);
-      for (size_t j = 0; j < index; ++j) {
-        printf("%02X", data_buffer[j]);
-      }
-      index = 0;
-    }
-    // fprintf(stdout, ":%02X%04X01\n", instr->type, instr->address);
-  }
+	uint8_t data_buffer[MAX_DATA_BUFFER_LENGTH] = {0};
+	size_t index = 0;
+	for (size_t i = 0; i < current_instrs; ++i) {
+		Instruction *instr = &instrs[i];
+		data_buffer[index] = instr->opcode;
+		index++;
+		uint16_t address = 0;
+		if (index >= MAX_DATA_BUFFER_LENGTH) {
+			printf(":10%04X", address);
+			for (size_t j = 0; j < index; ++j) {
+				printf("%02X", data_buffer[j]);
+			}
+			index = 0;
+		}
+		// fprintf(stdout, ":%02X%04X01\n", instr->type, instr->address);
+	}
 #undef MAX_DATA_BUFFER_LENGTH
 }

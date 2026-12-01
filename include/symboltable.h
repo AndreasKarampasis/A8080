@@ -1,9 +1,9 @@
 #ifndef __SYMBOLTABLE_H__
 #define __SYMBOLTABLE_H__
 
-#include <stdint.h>
-#include <stddef.h>
 #include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
 #include <string.h>
 
 typedef uint64_t(hashfunction)(const char *, size_t);
@@ -11,7 +11,7 @@ typedef uint64_t(hashfunction)(const char *, size_t);
 uint64_t hash(const char *key, size_t length);
 
 typedef struct _symbol {
-	char* name;
+	char *name;
 	uint16_t value;
 	bool is_data;
 	int line;
@@ -19,8 +19,8 @@ typedef struct _symbol {
 } Symbol;
 
 typedef struct _symboltable {
-	size_t count;     // number of key/value pairs currently
-	size_t capacity;  // allocated size of the array
+	size_t count;	 // number of key/value pairs currently
+	size_t capacity; // allocated size of the array
 	hashfunction *hash;
 	Symbol **entries;
 } Symboltable;

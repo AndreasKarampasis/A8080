@@ -7,13 +7,14 @@
  * @brief Structure to store an unresolved label and its corresponding instruction index.
  *
  * This structure holds a label (key) that is referenced but not yet defined, along with its
- * associated value (index) in the instruction list, which will be patched once the label is resolved.
+ * associated value (index) in the instruction list, which will be patched once the label is
+ * resolved.
  */
 typedef struct _unresolved_label {
-    char* key;
-    unsigned int value;
-    unsigned int label_line;
-}unresolved_label;
+	char *key;
+	unsigned int value;
+	unsigned int label_line;
+} unresolved_label;
 
 /**
  * @brief The global table to store unresolved labels.
@@ -26,8 +27,8 @@ extern unresolved_label *unresolved_labels_table;
 /**
  * @brief Inserts an unresolved label into the unresolved labels table.
  *
- * This function stores an unresolved label and its corresponding index (in the instruction list) into
- * the unresolved labels table. If the table has reached its capacity, the table is expanded.
+ * This function stores an unresolved label and its corresponding index (in the instruction list)
+ * into the unresolved labels table. If the table has reached its capacity, the table is expanded.
  *
  * @param label The unresolved label to be inserted.
  * @param index The index of the instruction where the label was encountered.
@@ -44,6 +45,6 @@ void unresolved_insert(const char *label, const unsigned int index, const unsign
  *
  * @param st A pointer to the symbol table containing defined labels.
  */
-void patch_unresolved_labels(Symboltable* st);
+void patch_unresolved_labels(Symboltable *st);
 
 #endif

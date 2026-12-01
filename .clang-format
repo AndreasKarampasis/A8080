@@ -1,0 +1,11 @@
+BasedOnStyle: LLVM
+UseTab: Always
+IndentWidth: 8
+TabWidth: 8
+BreakBeforeBraces: Linux
+AllowShortIfStatementsOnASingleLine: false
+AllowShortLoopsOnASingleLine: false
+ColumnLimit: 100
+AlignAfterOpenBracket: Align
+AlwaysBreakAfterReturnType: AllDefinitions
+ContinuationIndentWidth: 8
