@@ -1,0 +1,7 @@
+.vscode
+obj/
+a8080
+include/lexer.h
+include/parser.h
+src/lexer.c
+src/parser.c
